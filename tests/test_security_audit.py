@@ -41,6 +41,18 @@ class TestSecurityAudit(unittest.TestCase):
                 logger.removeHandler(h)
                 h.close()
 
+    def test_validate_safe_subpath_allows_existing_leaf_symlink(self) -> None:
+        import os
+        from mintrestore.security.sanitizer import validate_safe_subpath
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "backup_root"
+            root.mkdir()
+            link = root / "icon.png"
+            os.symlink("/usr/share/pixmaps/missing.png", link)
+            res = validate_safe_subpath(root, Path("icon.png"))
+            self.assertEqual(res, root.resolve() / "icon.png")
+
 
 if __name__ == "__main__":
     unittest.main()

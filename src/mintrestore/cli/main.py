@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from mintrestore import __version__
+from mintrestore.adapters.antigravity import AntigravityAdapter
 from mintrestore.adapters.appearance import AppearanceAdapter
 from mintrestore.adapters.apps import ApplicationsAdapter
 from mintrestore.adapters.browsers import ChromiumBrowsersAdapter
@@ -45,6 +46,7 @@ def build_default_adapters(home: Path, settings: UserSettings, logger):
         KittyAdapter(home, settings, logger),
         ShellAdapter(home, settings, logger),
         VSCodeAdapter(home, settings, logger),
+        AntigravityAdapter(home, settings, logger),
         DevToolsAdapter(home, settings, logger),
         FirefoxAdapter(home, settings, logger),
         ChromiumBrowsersAdapter(home, settings, logger),

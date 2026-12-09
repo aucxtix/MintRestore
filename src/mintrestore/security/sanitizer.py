@@ -1,6 +1,7 @@
 """Sensitive-data exclusion filter and path-traversal validator."""
 
 import fnmatch
+import os
 from pathlib import Path
 import re
 
@@ -54,16 +55,17 @@ def is_sensitive_path(path: Path, extra_patterns: list[str] | None = None) -> bo
 
 
 def validate_safe_subpath(root: Path, candidate: Path) -> Path:
-    """Ensure candidate resolves inside root to prevent path traversal."""
+    """Ensure candidate resolves inside root to prevent path traversal without dereferencing leaf symlinks."""
     resolved_root = root.resolve()
-    resolved_cand = (root / candidate).resolve() if not candidate.is_absolute() else candidate.resolve()
+    raw_target = candidate if candidate.is_absolute() else (resolved_root / candidate)
+    normalized_target = Path(os.path.abspath(raw_target))
     try:
-        resolved_cand.relative_to(resolved_root)
+        normalized_target.relative_to(resolved_root)
     except ValueError as exc:
         raise SecurityValidationError(
             f"Path escapes target root {resolved_root}: {candidate}"
         ) from exc
-    return resolved_cand
+    return normalized_target
 
 
 def redact_secrets(text: str) -> str:

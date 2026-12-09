@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mintrestore"
-version = "1.0.0"
+version = "1.1.0"
 description = "Personal Linux Environment Backup & Restore System for Linux Mint Cinnamon"
 readme = "README.md"
 requires-python = ">=3.10"

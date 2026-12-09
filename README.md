@@ -16,8 +16,17 @@ mintrestore scan
 # Create an incremental backup snapshot
 mintrestore backup
 
+# Check for accidental secrets before pushing
+mintrestore audit
+
 # Preview a restore without modifying files
 mintrestore restore --dry-run
+
+# Restore including backed-up APT/Flatpak/Snap packages
+mintrestore restore --with-packages
+
+# Revert using a timestamped rollback snapshot
+mintrestore rollback ~/.local/share/mintrestore/rollbacks/<snapshot>
 
 # Launch the native GTK desktop GUI
 mintrestore gui
