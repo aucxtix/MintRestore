@@ -30,6 +30,8 @@ from mintrestore.github.auth import check_gh_auth
 from mintrestore.github.sync import GitBackupSync
 from mintrestore.logging.logger import setup_logger
 from mintrestore.restore.engine import RestoreEngine
+from mintrestore.restore.rollback import RollbackManager
+from mintrestore.security.sanitizer import audit_directory_for_secrets
 
 
 def build_default_adapters(home: Path, settings: UserSettings, logger):
@@ -70,6 +72,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_rst.add_argument("--repo", default="", help="GitHub repo URL or owner/name to clone/pull first")
     p_rst.add_argument("--tag", default="", help="Specific backup version tag to checkout")
     p_rst.add_argument("--dry-run", action="store_true", help="Preview restore actions safely")
+    p_rst.add_argument("--with-packages", action="store_true", help="Also install backed-up APT/Flatpak/Snap packages")
+
+    p_rb = sub.add_parser("rollback", help="Revert files from a timestamped rollback snapshot")
+    p_rb.add_argument("snapshot", type=Path, help="Path to rollback snapshot directory")
+
+    p_aud = sub.add_parser("audit", help="Scan a backup directory for accidental secrets")
+    p_aud.add_argument("--dir", type=Path, help="Backup directory to audit")
 
     p_cmp = sub.add_parser("compat", help="Check backup compatibility with this system")
     p_cmp.add_argument("--dir", type=Path, help="Backup directory containing manifest")
@@ -117,7 +126,7 @@ def main(argv: list[str] | None = None, home: Path | None = None) -> int:
             url = args.repo if "://" in args.repo or args.repo.startswith("git@") else f"https://github.com/{args.repo}.git"
             GitBackupSync(target).clone_or_pull(url, version_tag=args.tag)
         engine = RestoreEngine(paths, settings, adapters, logger)
-        res = engine.execute(target, categories=args.categories, dry_run=args.dry_run)
+        res = engine.execute(target, categories=args.categories, dry_run=args.dry_run, with_packages=args.with_packages)
         if not args.dry_run:
             generate_restore_report(res, target / "reports")
         print(json.dumps({"version_tag": res.version_tag, "restored": len(res.restored_items), "verified": len(res.verified_paths), "dry_run": res.dry_run, "rollback": res.rollback_snapshot}, indent=2))
@@ -143,6 +152,17 @@ def main(argv: list[str] | None = None, home: Path | None = None) -> int:
             sync.push()
             print("Pushed backup repository to origin.")
         return 0
+
+    if args.command == "rollback":
+        reverted = RollbackManager(paths.rollback_dir).rollback(args.snapshot)
+        print(json.dumps({"reverted": reverted}, indent=2))
+        return 0
+
+    if args.command == "audit":
+        target = args.dir or Path(settings.backup_dir)
+        findings = audit_directory_for_secrets(target)
+        print(json.dumps({"findings": findings, "clean": len(findings) == 0}, indent=2))
+        return 0 if not findings else 2
 
     if args.command == "history":
         rows = [vars(r) for r in MetadataStore(paths.db_path).list_backups()]
