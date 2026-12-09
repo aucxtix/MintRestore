@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 
 from mintrestore.core.exceptions import GitHubSyncError
+from mintrestore.security.sanitizer import audit_directory_for_secrets
 
 
 class GitBackupSync:
@@ -80,7 +81,10 @@ class GitBackupSync:
         return [t.strip() for t in res.stdout.splitlines() if t.strip()]
 
     def push(self) -> None:
-        """Push main branch and tags to origin."""
+        """Audit staged repository for secrets, then push main branch and tags to origin."""
+        findings = audit_directory_for_secrets(self.repo_dir)
+        if findings:
+            raise GitHubSyncError(f"Secret audit blocked push: {findings}")
         self._git(["push", "-u", "origin", "main", "--tags"])
 
     def clone_or_pull(self, remote_url: str, version_tag: str = "") -> None:

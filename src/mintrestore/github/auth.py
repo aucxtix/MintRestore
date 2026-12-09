@@ -59,3 +59,21 @@ def validate_repository(repo_slug: str, require_private: bool = True) -> dict:
             f"Repository {repo_slug} is public; MintRestore requires a private backup repository by default."
         )
     return info
+
+
+def ensure_private_repo(repo_slug: str) -> str:
+    """Return clone URL for an existing private repo, or create one via gh CLI."""
+    try:
+        info = validate_repository(repo_slug, require_private=True)
+        return info["url"]
+    except GitHubSyncError:
+        res = subprocess.run(
+            ["gh", "repo", "create", repo_slug, "--private"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            raise GitHubSyncError(res.stderr.strip() or f"Could not create private repo {repo_slug}")
+        return f"https://github.com/{repo_slug}.git"
+
