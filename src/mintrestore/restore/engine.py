@@ -10,7 +10,9 @@ from mintrestore.core.config import AppPaths, UserSettings
 from mintrestore.core.exceptions import RestoreError
 from mintrestore.core.manifest import BackupManifest
 from mintrestore.database.store import MetadataStore
+from mintrestore.package_managers.runner import build_package_install_plan, execute_package_plan
 from mintrestore.restore.planner import RestorePlan, build_restore_plan
+from mintrestore.restore.retention import prune_old_rollbacks
 from mintrestore.restore.rollback import RollbackManager
 
 
@@ -64,6 +66,7 @@ class RestoreEngine:
         categories: list[str] | None = None,
         adapters: list[str] | None = None,
         dry_run: bool = False,
+        with_packages: bool = False,
     ) -> RestoreResult:
         """Apply a restore plan safely with pre-overwrite snapshot and post-restore verification."""
         _, plan = self.plan(backup_dir, categories=categories, adapters=adapters, dry_run=dry_run)
@@ -97,6 +100,12 @@ class RestoreEngine:
             raise RestoreError(f"Restore failed and rolled back: {exc}") from exc
 
         if not dry_run:
+            if with_packages:
+                inv_path = backup_dir / "applications" / "package-inventory.json"
+                pkg_plan = execute_package_plan(build_package_install_plan(inv_path), dry_run=False)
+                result.failed_items.extend(pkg_plan.failed)
+                result.restored_items.append(f"packages_executed:{pkg_plan.executed}")
+            prune_old_rollbacks(self.paths.rollback_dir, keep=self.settings.retention_count)
             for target in plan.target_paths:
                 if target.exists() or target.is_symlink():
                     result.verified_paths.append(str(target))
