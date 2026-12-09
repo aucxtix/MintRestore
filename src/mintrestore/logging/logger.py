@@ -21,10 +21,15 @@ def setup_logger(
     name: str = "mintrestore",
     level: int = logging.INFO,
 ) -> tuple[logging.Logger, MemoryLogHandler]:
-    """Configure a rotating file + memory logger without duplicating handlers."""
+    """Configure a rotating file + memory logger without leaking open file handles."""
     logger = logging.getLogger(name)
     logger.setLevel(level)
-    logger.handlers.clear()
+    for existing in list(logger.handlers):
+        logger.removeHandler(existing)
+        try:
+            existing.close()
+        except Exception:
+            pass
 
     fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
     mem_handler = MemoryLogHandler()
