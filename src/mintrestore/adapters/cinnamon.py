@@ -27,8 +27,24 @@ class CinnamonAdapter(BaseAdapter):
     def detect(self) -> bool:
         return any(src.exists() for src, _ in self._source_dirs())
 
+    def verify_spices_json(self) -> list[str]:
+        """Validate JSON syntax of Cinnamon applet/desklet/panel spice configs."""
+        warnings: list[str] = []
+        spices_dir = self.home / ".config" / "cinnamon" / "spices"
+        if not spices_dir.exists():
+            return warnings
+        import json
+
+        for jf in sorted(spices_dir.rglob("*.json")):
+            try:
+                json.loads(jf.read_text(encoding="utf-8"))
+            except Exception as exc:
+                warnings.append(f"Invalid Cinnamon spice JSON {jf}: {exc}")
+        return warnings
+
     def backup(self, backup_root: Path, previous_hashes=None) -> AdapterResult:
         result = AdapterResult(adapter=self.name, category=self.category)
+        result.warnings.extend(self.verify_spices_json())
         for src, prefix in self._source_dirs():
             if src.exists():
                 self.collect_path(src, prefix, backup_root, result, previous_hashes)
