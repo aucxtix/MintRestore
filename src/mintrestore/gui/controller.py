@@ -117,12 +117,21 @@ class GuiController:
         versions = GitBackupSync(bkp_dir).list_versions()
         return manifest, versions
 
-    def run_restore(self, categories: list[str] | None, dry_run: bool = True) -> tuple[str, list[str]]:
+    def run_restore(
+        self,
+        categories: list[str] | None,
+        dry_run: bool = True,
+        with_packages: bool = False,
+    ) -> tuple[str, list[str]]:
         bkp_dir = Path(self.settings.backup_dir)
         engine = RestoreEngine(self.paths, self.settings, self.adapters, self.logger)
-        res = engine.execute(bkp_dir, categories=categories, dry_run=dry_run)
+        res = engine.execute(bkp_dir, categories=categories, dry_run=dry_run, with_packages=with_packages)
         report = generate_restore_report(res, bkp_dir / "reports" if not dry_run else None)
         return report, res.restored_items
+
+    def read_latest_report(self) -> str:
+        rep = Path(self.settings.backup_dir) / "reports" / "latest-backup-report.md"
+        return rep.read_text(encoding="utf-8") if rep.exists() else "No backup report generated yet."
 
     def check_compatibility(self) -> list[CompatibilityItem]:
         manifest, _ = self.load_backup_items()

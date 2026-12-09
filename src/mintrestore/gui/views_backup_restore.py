@@ -134,11 +134,12 @@ def build_restore_view(controller: GuiController, on_log: callable) -> Gtk.Box:
     actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
     chk_dry = Gtk.CheckButton(label="Dry-Run Preview Only")
     chk_dry.set_active(True)
+    chk_pkgs = Gtk.CheckButton(label="Install Packages")
     btn_all = Gtk.Button(label="Select All")
     btn_none = Gtk.Button(label="Deselect All")
     btn_restore = Gtk.Button(label="Start Restore")
     btn_restore.get_style_context().add_class("suggested-action")
-    for w in (chk_dry, btn_all, btn_none, btn_restore):
+    for w in (chk_dry, chk_pkgs, btn_all, btn_none, btn_restore):
         actions.pack_start(w, False, False, 0)
     outer.pack_start(actions, False, False, 0)
 
@@ -161,7 +162,10 @@ def build_restore_view(controller: GuiController, on_log: callable) -> Gtk.Box:
                     on_log(report)
             GLib.idle_add(_ui)
 
-        controller.run_async(lambda: controller.run_restore(selected, dry_run=dry), _done)
+        controller.run_async(
+            lambda: controller.run_restore(selected, dry_run=dry, with_packages=chk_pkgs.get_active()),
+            _done,
+        )
 
     btn_restore.connect("clicked", _run_restore)
     _populate()
