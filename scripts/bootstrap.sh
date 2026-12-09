@@ -6,6 +6,7 @@ set -euo pipefail
 #   ./bootstrap.sh <owner/mintrestore-backup> [expected-sha256]
 
 BACKUP_REPO="${1:-}"
+AUTO_YES="${2:-}"
 INSTALL_DIR="${HOME}/.local/share/mintrestore-app"
 BIN_DIR="${HOME}/.local/bin"
 APP_REPO_URL="${MINTRESTORE_APP_REPO:-https://github.com/aucxtix/MintRestore.git}"
@@ -52,7 +53,12 @@ chmod +x "${BIN_DIR}/mintrestore"
 if [[ -n "${BACKUP_REPO}" ]]; then
     echo "[MintRestore] Launching restore preview for ${BACKUP_REPO}..."
     "${BIN_DIR}/mintrestore" restore --repo "${BACKUP_REPO}" --dry-run
-    echo "[MintRestore] Dry-run preview complete. Run 'mintrestore gui' or 'mintrestore restore' to apply."
+    if [[ "${AUTO_YES}" == "--yes" ]]; then
+        echo "[MintRestore] Applying restore (--yes)..."
+        "${BIN_DIR}/mintrestore" restore --dir "${HOME}/.local/share/mintrestore/backup-repo"
+    else
+        echo "[MintRestore] Dry-run preview complete. Run 'mintrestore gui' or 'mintrestore restore' to apply."
+    fi
 else
     "${BIN_DIR}/mintrestore" gui
 fi
