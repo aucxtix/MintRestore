@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=MintRestore
+Comment=Personal Linux Environment Backup & Restore System
+Exec=mintrestore gui
+Icon=system-software-update
+Terminal=false
+Categories=System;Utility;GTK;
+StartupNotify=true
