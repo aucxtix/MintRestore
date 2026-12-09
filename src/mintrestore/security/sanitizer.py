@@ -69,3 +69,25 @@ def validate_safe_subpath(root: Path, candidate: Path) -> Path:
 def redact_secrets(text: str) -> str:
     """Redact credential/token patterns from text before writing logs or manifests."""
     return SECRET_LINE_PATTERN.sub("[REDACTED_SECRET]", text)
+
+
+def audit_directory_for_secrets(root: Path) -> list[str]:
+    """Scan staged backup files for accidental secret filenames or token patterns."""
+    findings: list[str] = []
+    if not root.exists():
+        return findings
+    for path in sorted(root.rglob("*")):
+        if ".git" in path.parts or not path.is_file() or path.is_symlink():
+            continue
+        if is_sensitive_path(path):
+            findings.append(f"sensitive_filename:{path.relative_to(root)}")
+            continue
+        if path.stat().st_size <= 2 * 1024 * 1024:
+            try:
+                content = path.read_text(encoding="utf-8", errors="ignore")
+            except Exception:
+                continue
+            if SECRET_LINE_PATTERN.search(content):
+                findings.append(f"secret_token_pattern:{path.relative_to(root)}")
+    return findings
+
